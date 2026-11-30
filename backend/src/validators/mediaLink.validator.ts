@@ -5,10 +5,10 @@ const safeHttpUrl = z.string().trim().url().max(2048).refine((value) => {
 }, 'URL must use http or https');
 
 export const mediaLinkSchema = z.object({
-  title: z.string().trim().min(1).max(120),
+  title: z.string().trim().max(120).optional(),
   description: z.string().trim().max(500).optional().default(''),
-  kind: z.enum(['website', 'video']),
-  platform: z.string().trim().min(1).max(40),
+  kind: z.enum(['website', 'video']).optional(),
+  platform: z.string().trim().max(40).optional(),
   category: z.string().trim().max(50).optional().default('General'),
   url: safeHttpUrl,
   thumbnailUrl: z.union([safeHttpUrl, z.literal('')]).optional().default(''),

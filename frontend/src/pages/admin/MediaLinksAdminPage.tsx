@@ -12,9 +12,9 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 
 const schema = z.object({
-  title: z.string().trim().min(1, 'Add a title').max(120),
+  title: z.string().trim().max(120).optional(),
   description: z.string().max(500).optional(),
-  kind: z.enum(['website', 'video']),
+  kind: z.enum(['auto', 'website', 'video']),
   platformChoice: z.string().min(1),
   customPlatform: z.string().optional(),
   categoryChoice: z.string().max(50),
@@ -28,7 +28,7 @@ const schema = z.object({
   if (values.categoryChoice === 'Other / custom' && !values.customCategory?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['customCategory'], message: 'Enter a category' });
 });
 type FormValues = z.infer<typeof schema>;
-const platforms = ['Website', 'YouTube', 'Instagram', 'TikTok', 'Facebook', 'LinkedIn', 'X / Twitter', 'Vimeo', 'Other / custom'];
+const platforms = ['Auto detect', 'Website', 'YouTube', 'Instagram', 'TikTok', 'Facebook', 'LinkedIn', 'X / Twitter', 'Vimeo', 'Other / custom'];
 const categories = ['General', 'Projects', 'Articles', 'Talks', 'Interviews', 'Tutorials', 'Events', 'Other / custom'];
 const inputClass = 'w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-text outline-none focus:ring-2 focus:ring-primary';
 
@@ -38,8 +38,8 @@ function MediaLinkForm({ item, onClose }: { item?: MediaLink | null; onClose: ()
   const { register, handleSubmit, watch, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      title: item?.title ?? '', description: item?.description ?? '', kind: item?.kind ?? 'website',
-      platformChoice: platforms.includes(item?.platform ?? '') ? item?.platform : 'Other / custom',
+      title: item?.title ?? '', description: item?.description ?? '', kind: item?.kind ?? 'auto',
+      platformChoice: item ? (platforms.includes(item.platform) ? item.platform : 'Other / custom') : 'Auto detect',
       customPlatform: item && !platforms.includes(item.platform) ? item.platform : '',
       categoryChoice: categories.includes(item?.category ?? '') ? (item?.category ?? 'General') : 'Other / custom',
       customCategory: item && !categories.includes(item.category) ? item.category : '',
@@ -50,8 +50,28 @@ function MediaLinkForm({ item, onClose }: { item?: MediaLink | null; onClose: ()
   const selectedPlatform = watch('platformChoice');
   const kind = watch('kind');
   const onSubmit = (values: FormValues) => {
+    const parsedUrl = new URL(values.url);
+    const host = parsedUrl.hostname.replace(/^www\./i, '');
+    const hostLabel = host.split('.')[0].replace(/[-_]/g, ' ');
+    const detected: Record<string, string> = {
+      'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'instagram.com': 'Instagram',
+      'tiktok.com': 'TikTok', 'facebook.com': 'Facebook', 'fb.watch': 'Facebook',
+      'vimeo.com': 'Vimeo', 'linkedin.com': 'LinkedIn', 'x.com': 'X / Twitter', 'twitter.com': 'X / Twitter',
+    };
+    const resolvedPlatform = values.platformChoice === 'Auto detect'
+      ? (detected[host] || hostLabel || 'Website')
+      : values.platformChoice === 'Other / custom' ? values.customPlatform?.trim() : values.platformChoice;
+    const isVideoLink = /youtube\.com|youtu\.be|vimeo\.com|tiktok\.com|fb\.watch/i.test(host)
+      || /\/(reel|reels|shorts|video)\//i.test(parsedUrl.pathname)
+      || /\.(mp4|webm|mov|m4v)(?:$|\/)/i.test(parsedUrl.pathname);
     const category = values.categoryChoice === 'Other / custom' ? values.customCategory?.trim() : values.categoryChoice;
-    const data: Partial<MediaLink> = { ...values, platform: values.platformChoice === 'Other / custom' ? values.customPlatform?.trim() : values.platformChoice, category };
+    const data: Partial<MediaLink> = {
+      ...values,
+      title: values.title?.trim() || hostLabel || 'Shared link',
+      kind: values.kind === 'auto' ? (isVideoLink ? 'video' : 'website') : values.kind,
+      platform: resolvedPlatform,
+      category,
+    };
     delete (data as Partial<FormValues>).platformChoice;
     delete (data as Partial<FormValues>).customPlatform;
     delete (data as Partial<FormValues>).categoryChoice;
@@ -61,12 +81,13 @@ function MediaLinkForm({ item, onClose }: { item?: MediaLink | null; onClose: ()
   };
   const fieldError = (name: keyof FormValues) => errors[name]?.message && <p className="mt-1 text-xs text-error">{errors[name]?.message}</p>;
   return <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-    <div><label className="mb-1 block text-sm font-semibold text-text">What are you adding?</label><select {...register('kind')} className={inputClass}><option value="website">Website / important link</option><option value="video">Video</option></select></div>
-    <div><label className="mb-1 block text-sm font-semibold text-text">Title *</label><input {...register('title')} className={inputClass} placeholder={kind === 'video' ? 'Video title' : 'Website or resource title'} />{fieldError('title')}</div>
+    <p className="rounded-xl border border-primary/15 bg-primary/5 px-3.5 py-3 text-sm text-muted">Quick add: paste a website or social video URL below and press Add. The title and platform will be filled from the link automatically.</p>
+    <div><label className="mb-1 block text-sm font-semibold text-text">Content type</label><select {...register('kind')} className={inputClass}><option value="auto">Auto detect</option><option value="website">Website / important link</option><option value="video">Video</option></select></div>
+    <div><label className="mb-1 block text-sm font-semibold text-text">Title (optional)</label><input {...register('title')} className={inputClass} placeholder={kind === 'video' ? 'Auto: title from link' : 'Auto: website name'} />{fieldError('title')}</div>
     <div><label className="mb-1 block text-sm font-semibold text-text">Platform</label><select {...register('platformChoice')} className={inputClass}>{platforms.map((p) => <option key={p}>{p}</option>)}</select></div>
     {selectedPlatform === 'Other / custom' && <div><label className="mb-1 block text-sm font-semibold text-text">Custom platform *</label><input {...register('customPlatform')} required className={inputClass} placeholder="e.g. Medium, personal website" /></div>}
-    <div><label className="mb-1 block text-sm font-semibold text-text">Related category</label><select {...register('categoryChoice')} className={inputClass}>{categories.map((c) => <option key={c}>{c}</option>)}</select>{watch('categoryChoice') === 'Other / custom' && <><input {...register('customCategory')} className={`${inputClass} mt-2`} placeholder="Enter custom category" />{fieldError('customCategory')}</>}</div>
-    <div><label className="mb-1 block text-sm font-semibold text-text">{kind === 'video' ? 'Video link *' : 'Website link *'}</label><input type="url" {...register('url')} className={inputClass} placeholder="https://..." />{fieldError('url')}</div>
+    <div><label className="mb-1 block text-sm font-semibold text-text">Related category (optional)</label><select {...register('categoryChoice')} className={inputClass}>{categories.map((c) => <option key={c}>{c}</option>)}</select>{watch('categoryChoice') === 'Other / custom' && <><input {...register('customCategory')} className={`${inputClass} mt-2`} placeholder="Enter custom category" />{fieldError('customCategory')}</>}</div>
+    <div><label className="mb-1 block text-sm font-semibold text-text">Website or video URL *</label><input type="url" {...register('url')} className={inputClass} placeholder="https://..." />{fieldError('url')}</div>
     <div><label className="mb-1 block text-sm font-semibold text-text">Thumbnail image URL (optional)</label><input type="url" {...register('thumbnailUrl')} className={inputClass} placeholder="https://..." />{fieldError('thumbnailUrl')}</div>
     <div><label className="mb-1 block text-sm font-semibold text-text">Description</label><textarea {...register('description')} rows={3} className={inputClass} placeholder="A short note for visitors" /></div>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><div><label className="mb-1 block text-sm font-semibold text-text">Display order</label><input type="number" {...register('displayOrder')} className={inputClass} min={0} /></div><label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-text"><input type="checkbox" {...register('published')} className="h-4 w-4 accent-primary" /> Show on portfolio</label></div>

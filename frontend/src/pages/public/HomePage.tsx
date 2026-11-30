@@ -11,11 +11,12 @@ import { useCertificates } from '../../hooks/useCertificates';
 import { useAchievements } from '../../hooks/useAchievements';
 import { useGallery } from '../../hooks/useGallery';
 import { useMediaLinks } from '../../hooks/useMediaLinks';
-import { VideoPlayer, getVideoThumbnail, isVideoUrl } from '../../components/common/VideoPlayer';
+import { VideoPlayer, getVideoThumbnail, getYouTubeEmbedUrl, getVimeoEmbedUrl, isVideoUrl } from '../../components/common/VideoPlayer';
 import { CategoryIcon, SkillCard, SKILL_CATEGORY_LABELS } from '../../components/skills/SkillCard';
 import { SEO } from '../../components/common/SEO';
 import { SectionHeading } from '../../components/common/SectionHeading';
 import { Button } from '../../components/ui/Button';
+import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
 import { Skeleton, SkeletonCard } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -27,7 +28,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { contactApi } from '../../api/contact.api';
 import toast from 'react-hot-toast';
-import type { Skill, SkillCategory, GalleryItem } from '../../types';
+import type { Skill, SkillCategory, GalleryItem, MediaLink } from '../../types';
 
 // ─── Animated Counter ────────────────────────────────────────────────────────
 function AnimatedCounter({ end, label, suffix = '' }: { end: number; label: string; suffix?: string }) {
@@ -768,7 +769,37 @@ function GallerySection() {
 function LinksVideosSection() {
   const { data } = useMediaLinks();
   const items = (data?.data ?? []).filter((item) => item.published);
+  const [activeItem, setActiveItem] = useState<MediaLink | null>(null);
+  const [brokenThumbnails, setBrokenThumbnails] = useState<Record<string, boolean>>({});
   if (!items.length) return null;
+
+  const getInlineUrl = (item: MediaLink) => {
+    const url = item.url;
+    const youtube = getYouTubeEmbedUrl(url);
+    if (youtube) return youtube;
+    const vimeo = getVimeoEmbedUrl(url);
+    if (vimeo) return vimeo;
+    try {
+      const parsed = new URL(url);
+      const host = parsed.hostname.replace(/^www\./i, '');
+      if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) {
+        const id = parsed.pathname.match(/\/video\/(\d+)/)?.[1];
+        if (id) return `https://www.tiktok.com/player/v1/${id}`;
+      }
+      if (host === 'instagram.com' || host.endsWith('.instagram.com')) {
+        const match = parsed.pathname.match(/^\/(p|reel|reels|tv)\/([^/]+)/i);
+        if (match) return `https://www.instagram.com/${match[1]}/${match[2]}/embed/`;
+      }
+      if (host === 'facebook.com' || host.endsWith('.facebook.com') || host === 'fb.watch') {
+        return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false`;
+      }
+      if (host === 'x.com' || host.endsWith('.x.com') || host === 'twitter.com' || host.endsWith('.twitter.com')) {
+        const id = parsed.pathname.match(/\/status\/(\d+)/)?.[1];
+        if (id) return `https://platform.twitter.com/embed/Tweet.html?id=${id}`;
+      }
+    } catch { return null; }
+    return null;
+  };
 
   return (
     <section className="relative overflow-hidden border-t border-border/40 bg-surface/30 px-4 py-20 sm:px-6 lg:px-8">
@@ -776,11 +807,10 @@ function LinksVideosSection() {
         <SectionHeading title="Featured Links & Videos" subtitle="Useful websites, projects, and video highlights" />
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item, index) => (
-            <motion.a
+            <motion.button
               key={item._id}
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
+              type="button"
+              onClick={() => setActiveItem(item)}
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
@@ -789,7 +819,7 @@ function LinksVideosSection() {
               className="group overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-shadow hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <div className="relative aspect-[16/9] overflow-hidden bg-gradient-to-br from-primary/15 via-card to-accent/15">
-                {item.thumbnailUrl ? <img src={item.thumbnailUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : (
+                {(item.thumbnailUrl || (item.kind === 'video' ? getVideoThumbnail(item.url) : null)) && !brokenThumbnails[item._id] ? <img src={item.thumbnailUrl || getVideoThumbnail(item.url) || ''} alt="" loading="lazy" onError={() => setBrokenThumbnails((current) => ({ ...current, [item._id]: true }))} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : (
                   <div className="flex h-full items-center justify-center text-primary/70">
                     {item.kind === 'video' ? <Film className="h-12 w-12" /> : <ExternalLink className="h-12 w-12" />}
                   </div>
@@ -802,10 +832,32 @@ function LinksVideosSection() {
                 {item.description && <p className="line-clamp-2 text-sm leading-relaxed text-muted">{item.description}</p>}
                 <span className="mt-4 inline-flex rounded-full bg-primary/8 px-2.5 py-1 text-xs font-semibold text-primary">{item.category}</span>
               </div>
-            </motion.a>
+            </motion.button>
           ))}
         </div>
       </div>
+      <Modal open={!!activeItem} onClose={() => setActiveItem(null)} title={activeItem?.title} size="xl">
+        {activeItem && <div className="space-y-4">
+          <div className="relative aspect-video overflow-hidden rounded-xl bg-black">
+            {activeItem.kind === 'video' && isVideoUrl(activeItem.url) ? (
+              <VideoPlayer url={activeItem.url} title={activeItem.title} className="absolute inset-0 h-full w-full" controls />
+            ) : (
+              <iframe
+                src={getInlineUrl(activeItem) || activeItem.url}
+                title={activeItem.title}
+                className="absolute inset-0 h-full w-full border-0 bg-white"
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
+                allowFullScreen
+              />
+            )}
+          </div>
+          {activeItem.description && <p className="text-sm leading-relaxed text-muted">{activeItem.description}</p>}
+          <p className="text-xs text-muted">If this platform blocks in-page previews, use the button to open it in a new tab.</p>
+          <div className="flex justify-end"><a href={activeItem.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Open original link <ExternalLink className="h-4 w-4" /></a></div>
+        </div>}
+      </Modal>
     </section>
   );
 }
