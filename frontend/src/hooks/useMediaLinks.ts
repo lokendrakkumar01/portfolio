@@ -8,7 +8,15 @@ export const MEDIA_LINKS_KEY = 'media-links';
 const getMediaLinksQueryKey = (adminView: boolean) => [MEDIA_LINKS_KEY, adminView ? 'admin' : 'public'] as const;
 export const useMediaLinks = () => {
   const adminView = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
-  return useQuery({ queryKey: getMediaLinksQueryKey(adminView), queryFn: mediaLinksApi.getAll, staleTime: 30_000 });
+  return useQuery({
+    queryKey: getMediaLinksQueryKey(adminView),
+    queryFn: mediaLinksApi.getAll,
+    // A visitor may leave the portfolio open in one tab while hiding an item in admin in another.
+    // Always recheck this small collection on navigation/focus so the public page cannot stay stale.
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+  });
 };
 
 function useSaveMediaLink(isCreate: boolean) {

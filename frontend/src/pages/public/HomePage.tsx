@@ -770,7 +770,7 @@ function LinksVideosSection() {
   const { data } = useMediaLinks();
   const items = (data?.data ?? []).filter((item) => item.published);
   const [activeItem, setActiveItem] = useState<MediaLink | null>(null);
-  const [brokenThumbnails, setBrokenThumbnails] = useState<Record<string, boolean>>({});
+  const [brokenThumbnails, setBrokenThumbnails] = useState<Record<string, string>>({});
   if (!items.length) return null;
 
   const getInlineUrl = (item: MediaLink) => {
@@ -801,6 +801,14 @@ function LinksVideosSection() {
     } catch { return null; }
     return null;
   };
+  const getWebsitePreview = (url: string) => {
+    try {
+      const parsed = new URL(url);
+      return { icon: new URL('/favicon.ico', parsed).href, host: parsed.hostname.replace(/^www\./i, '') };
+    } catch {
+      return { icon: null, host: 'Website' };
+    }
+  };
 
   return (
     <section className="relative overflow-hidden border-t border-border/40 bg-surface/30 px-4 py-20 sm:px-6 lg:px-8">
@@ -820,11 +828,29 @@ function LinksVideosSection() {
               className="group overflow-hidden rounded-2xl border border-border/70 bg-card text-left shadow-sm transition-shadow hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <div className="relative aspect-[16/9] overflow-hidden bg-gradient-to-br from-primary/15 via-card to-accent/15">
-                {(item.thumbnailUrl || (item.kind === 'video' ? getVideoThumbnail(item.url) : null)) && !brokenThumbnails[item._id] ? <img src={item.thumbnailUrl || getVideoThumbnail(item.url) || ''} alt="" loading="lazy" onError={() => setBrokenThumbnails((current) => ({ ...current, [item._id]: true }))} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : (
-                  <div className="flex h-full items-center justify-center text-primary/70">
-                    {item.kind === 'video' ? <Film className="h-12 w-12" /> : <ExternalLink className="h-12 w-12" />}
-                  </div>
-                )}
+                {(() => {
+                  const automaticThumbnail = item.kind === 'video' ? getVideoThumbnail(item.url) : null;
+                  const requestedThumbnail = item.thumbnailUrl || automaticThumbnail;
+                  const thumbnail = requestedThumbnail && brokenThumbnails[item._id] !== requestedThumbnail
+                    ? requestedThumbnail
+                    : (automaticThumbnail && brokenThumbnails[item._id] !== automaticThumbnail ? automaticThumbnail : null);
+                  return thumbnail ? (
+                    <img src={thumbnail} alt="" loading="lazy" onError={() => setBrokenThumbnails((current) => ({ ...current, [item._id]: thumbnail }))} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  ) : item.kind === 'website' ? (
+                    <div className="flex h-full flex-col items-center justify-center gap-3 text-primary/80">
+                      <span className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-primary/15 bg-white/80 shadow-sm">
+                        <ExternalLink className="absolute h-8 w-8" />
+                        {getWebsitePreview(item.url).icon && <img src={getWebsitePreview(item.url).icon!} alt="" onError={(event) => { event.currentTarget.style.display = 'none'; }} className="relative z-10 h-10 w-10 bg-white object-contain" />}
+                      </span>
+                      <span className="max-w-[80%] truncate text-xs font-semibold text-muted">{getWebsitePreview(item.url).host}</span>
+                    </div>
+                  ) : (
+                    <div className="flex h-full flex-col items-center justify-center gap-2 text-primary/70">
+                      <Film className="h-12 w-12" />
+                      <span className="text-xs font-semibold text-muted">Video preview</span>
+                    </div>
+                  );
+                })()}
                 {item.kind === 'video' && <span className="absolute inset-0 flex items-center justify-center bg-black/10"><span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white shadow-lg transition-transform group-hover:scale-110"><Play className="ml-0.5 h-5 w-5 fill-current" /></span></span>}
                 <span className="absolute left-3 top-3 rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur">{item.platform}</span>
               </div>
