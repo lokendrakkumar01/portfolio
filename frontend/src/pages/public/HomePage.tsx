@@ -774,6 +774,7 @@ function LinksVideosSection() {
   if (!items.length) return null;
 
   const getInlineUrl = (item: MediaLink) => {
+    if (item.kind !== 'video') return null;
     const url = item.url;
     const youtube = getYouTubeEmbedUrl(url);
     if (youtube) return youtube;
@@ -816,7 +817,7 @@ function LinksVideosSection() {
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.35, delay: Math.min(index * 0.06, 0.24) }}
               whileHover={{ y: -4 }}
-              className="group overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-shadow hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="group overflow-hidden rounded-2xl border border-border/70 bg-card text-left shadow-sm transition-shadow hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <div className="relative aspect-[16/9] overflow-hidden bg-gradient-to-br from-primary/15 via-card to-accent/15">
                 {(item.thumbnailUrl || (item.kind === 'video' ? getVideoThumbnail(item.url) : null)) && !brokenThumbnails[item._id] ? <img src={item.thumbnailUrl || getVideoThumbnail(item.url) || ''} alt="" loading="lazy" onError={() => setBrokenThumbnails((current) => ({ ...current, [item._id]: true }))} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : (
@@ -840,7 +841,7 @@ function LinksVideosSection() {
         {activeItem && <div className="space-y-4">
           <div className="relative aspect-video overflow-hidden rounded-xl bg-black">
             {activeItem.kind === 'video' && isVideoUrl(activeItem.url) ? (
-              <VideoPlayer url={activeItem.url} title={activeItem.title} className="absolute inset-0 h-full w-full" controls />
+              <VideoPlayer url={activeItem.url} title={activeItem.title} className="absolute inset-0 h-full w-full" controls autoPlay />
             ) : (
               <iframe
                 src={getInlineUrl(activeItem) || activeItem.url}

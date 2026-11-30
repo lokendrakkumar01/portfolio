@@ -5,14 +5,32 @@ import { getErrorMessage } from '../api/client';
 import type { MediaLink } from '../types';
 
 export const MEDIA_LINKS_KEY = 'media-links';
-export const useMediaLinks = () => useQuery({ queryKey: [MEDIA_LINKS_KEY], queryFn: mediaLinksApi.getAll, staleTime: 30_000 });
+const getMediaLinksQueryKey = (adminView: boolean) => [MEDIA_LINKS_KEY, adminView ? 'admin' : 'public'] as const;
+export const useMediaLinks = () => {
+  const adminView = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+  return useQuery({ queryKey: getMediaLinksQueryKey(adminView), queryFn: mediaLinksApi.getAll, staleTime: 30_000 });
+};
 
 function useSaveMediaLink(isCreate: boolean) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id?: string; data: Partial<MediaLink> }) => id ? mediaLinksApi.update(id, data) : mediaLinksApi.create(data),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: [MEDIA_LINKS_KEY] }); toast.success(isCreate ? 'Link or video added' : 'Link or video updated'); },
+    onMutate: async ({ id, data }) => {
+      if (!id) return;
+      const adminKey = getMediaLinksQueryKey(true);
+      await qc.cancelQueries({ queryKey: adminKey });
+      const previous = qc.getQueryData(adminKey);
+      qc.setQueryData(adminKey, (current: any) => current?.data
+        ? { ...current, data: current.data.map((item: MediaLink) => item._id === id ? { ...item, ...data } : item) }
+        : current);
+      return { previous, adminKey };
+    },
+    onSuccess: () => { toast.success(isCreate ? 'Link or video added' : 'Link or video updated'); },
     onError: (error) => toast.error(getErrorMessage(error)),
+    onSettled: (_data, _error, _variables, context) => {
+      if (_error && context?.adminKey) qc.setQueryData(context.adminKey, context.previous);
+      qc.invalidateQueries({ queryKey: [MEDIA_LINKS_KEY] });
+    },
   });
 }
 export const useCreateMediaLink = () => useSaveMediaLink(true);
