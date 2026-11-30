@@ -17,6 +17,7 @@ import uploadRoutes from './upload.routes';
 import statsRoutes from './stats.routes';
 import assistantRoutes from './assistant.routes';
 import analyticsRoutes from './analytics.routes';
+import mediaLinkRoutes from './mediaLink.routes';
 
 const router = Router();
 
@@ -38,5 +39,6 @@ router.use('/upload', uploadRoutes);
 router.use('/stats', statsRoutes);
 router.use('/assistant', assistantRoutes);
 router.use('/analytics', analyticsRoutes);
+router.use('/media-links', mediaLinkRoutes);
 
 export default router;

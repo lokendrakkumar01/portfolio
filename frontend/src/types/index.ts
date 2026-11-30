@@ -216,6 +216,21 @@ export interface GalleryItem {
   updatedAt: string;
 }
 
+export interface MediaLink {
+  _id: string;
+  title: string;
+  description: string;
+  kind: 'website' | 'video';
+  platform: string;
+  category: string;
+  url: string;
+  thumbnailUrl: string;
+  published: boolean;
+  displayOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // ─── Resume ──────────────────────────────────────────────────────────────────
 export interface Resume {
   _id: string;

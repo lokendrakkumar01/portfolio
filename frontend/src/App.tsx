@@ -53,6 +53,7 @@ const SocialLinksAdminPage = lazy(() => import('./pages/admin/SocialLinksAdminPa
 const MessagesAdminPage = lazy(() => import('./pages/admin/MessagesAdminPage'));
 const SettingsAdminPage = lazy(() => import('./pages/admin/SettingsAdminPage'));
 const VisitorAnalyticsPage = lazy(() => import('./pages/admin/VisitorAnalyticsPage'));
+const MediaLinksAdminPage = lazy(() => import('./pages/admin/MediaLinksAdminPage'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -114,6 +115,7 @@ export default function App() {
                 <Route path="gallery" element={<GalleryAdminPage />} />
                 <Route path="resume" element={<ResumeAdminPage />} />
                 <Route path="social-links" element={<SocialLinksAdminPage />} />
+                <Route path="media-links" element={<MediaLinksAdminPage />} />
                 <Route path="messages" element={<MessagesAdminPage />} />
                 <Route path="settings" element={<SettingsAdminPage />} />
                 <Route path="visitors" element={<VisitorAnalyticsPage />} />

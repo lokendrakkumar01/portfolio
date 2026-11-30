@@ -10,6 +10,7 @@ import { useProjects } from '../../hooks/useProjects';
 import { useCertificates } from '../../hooks/useCertificates';
 import { useAchievements } from '../../hooks/useAchievements';
 import { useGallery } from '../../hooks/useGallery';
+import { useMediaLinks } from '../../hooks/useMediaLinks';
 import { VideoPlayer, getVideoThumbnail, isVideoUrl } from '../../components/common/VideoPlayer';
 import { CategoryIcon, SkillCard, SKILL_CATEGORY_LABELS } from '../../components/skills/SkillCard';
 import { SEO } from '../../components/common/SEO';
@@ -763,6 +764,52 @@ function GallerySection() {
   );
 }
 
+// ─── Featured links & videos ─────────────────────────────────────────────────
+function LinksVideosSection() {
+  const { data } = useMediaLinks();
+  const items = (data?.data ?? []).filter((item) => item.published);
+  if (!items.length) return null;
+
+  return (
+    <section className="relative overflow-hidden border-t border-border/40 bg-surface/30 px-4 py-20 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-7xl">
+        <SectionHeading title="Featured Links & Videos" subtitle="Useful websites, projects, and video highlights" />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map((item, index) => (
+            <motion.a
+              key={item._id}
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.35, delay: Math.min(index * 0.06, 0.24) }}
+              whileHover={{ y: -4 }}
+              className="group overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-shadow hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <div className="relative aspect-[16/9] overflow-hidden bg-gradient-to-br from-primary/15 via-card to-accent/15">
+                {item.thumbnailUrl ? <img src={item.thumbnailUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : (
+                  <div className="flex h-full items-center justify-center text-primary/70">
+                    {item.kind === 'video' ? <Film className="h-12 w-12" /> : <ExternalLink className="h-12 w-12" />}
+                  </div>
+                )}
+                {item.kind === 'video' && <span className="absolute inset-0 flex items-center justify-center bg-black/10"><span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white shadow-lg transition-transform group-hover:scale-110"><Play className="ml-0.5 h-5 w-5 fill-current" /></span></span>}
+                <span className="absolute left-3 top-3 rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur">{item.platform}</span>
+              </div>
+              <div className="p-5">
+                <div className="mb-2 flex items-start justify-between gap-3"><h3 className="line-clamp-2 font-bold text-text group-hover:text-primary">{item.title}</h3><ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-muted transition-colors group-hover:text-primary" /></div>
+                {item.description && <p className="line-clamp-2 text-sm leading-relaxed text-muted">{item.description}</p>}
+                <span className="mt-4 inline-flex rounded-full bg-primary/8 px-2.5 py-1 text-xs font-semibold text-primary">{item.category}</span>
+              </div>
+            </motion.a>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ─── Contact Form Component ───────────────────────────────────────────────────
 const contactSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -889,6 +936,7 @@ export default function HomePage() {
       <AchievementsSection />
       <CertificatesSection />
       <GallerySection />
+      <LinksVideosSection />
       <ContactSection />
     </>
   );
