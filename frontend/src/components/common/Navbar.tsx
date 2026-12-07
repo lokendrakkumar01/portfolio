@@ -3,12 +3,12 @@ import { NavLink, Link, useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  Menu, X, Sun, Moon, Home, User, Zap, FolderCode, Images,
+  Menu, X, Sun, Moon, Palette, Home, User, Zap, FolderCode, Images,
   Award, Trophy, FileText, Mail, ArrowRight
 } from 'lucide-react';
 import { useSettings } from '../../hooks/useSettings';
 import { useScrollPosition } from '../../hooks/useScrollPosition';
-import type { Theme } from '../../hooks/useTheme';
+import { themePalettes, type Theme, type ThemePalette } from '../../hooks/useTheme';
 import { useSocialLinks } from '../../hooks/useSocialLinks';
 import { useProfile } from '../../hooks/useProfile';
 import { getSocialIcon } from '../../utils/formatters';
@@ -30,11 +30,14 @@ const navLinks = [
 interface NavbarProps {
   theme: Theme;
   toggleTheme: () => void;
+  palette: ThemePalette;
+  selectPalette: (palette: ThemePalette) => void;
 }
 
-export default function Navbar({ theme, toggleTheme }: NavbarProps) {
+export default function Navbar({ theme, toggleTheme, palette, selectPalette }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const scrollY = useScrollPosition();
   const scrolled = scrollY > 20;
   const location = useLocation();
@@ -100,6 +103,7 @@ export default function Navbar({ theme, toggleTheme }: NavbarProps) {
       aria-hidden={!mobileOpen}
       aria-label="Mobile navigation"
       data-theme={theme}
+      data-palette={palette}
       style={{
         position: 'fixed',
         inset: 0,
@@ -199,6 +203,29 @@ export default function Navbar({ theme, toggleTheme }: NavbarProps) {
         }}
         className="px-4 pt-3 pb-4 border-t border-border bg-surface space-y-3"
       >
+        {theme === 'dark' && (
+          <div className="rounded-2xl border border-border bg-card p-3">
+            <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted">
+              <Palette className="h-4 w-4 text-primary" /> Dark palette
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {themePalettes.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => selectPalette(option.id)}
+                  aria-pressed={palette === option.id}
+                  className={`flex min-h-10 items-center gap-2 rounded-xl border px-2 text-xs font-semibold transition-colors ${palette === option.id ? 'border-primary bg-primary/10 text-text' : 'border-border text-muted hover:text-text'}`}
+                >
+                  <span className="flex shrink-0 -space-x-1">
+                    {option.colors.slice(0, 3).map((color) => <span key={color} className="h-3 w-3 rounded-full border border-card" style={{ backgroundColor: color }} />)}
+                  </span>
+                  <span className="truncate">{option.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <Link
           to="/contact"
           onClick={closeMenu}
@@ -281,6 +308,41 @@ export default function Navbar({ theme, toggleTheme }: NavbarProps) {
 
           {/* Right Actions */}
           <div className="flex items-center gap-2">
+            {theme === 'dark' && (
+              <div className="relative hidden lg:block">
+                <button
+                  type="button"
+                  onClick={() => setPaletteOpen((open) => !open)}
+                  aria-label="Choose dark mode color palette"
+                  aria-expanded={paletteOpen}
+                  className="rounded-xl border border-border/70 p-2.5 text-muted transition-colors hover:bg-card hover:text-primary"
+                >
+                  <Palette className="h-5 w-5" />
+                </button>
+                {paletteOpen && (
+                  <div className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-border bg-card p-3 shadow-2xl">
+                    <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted">Dark mode palette</p>
+                    <div className="space-y-1">
+                      {themePalettes.map((option) => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() => { selectPalette(option.id); setPaletteOpen(false); }}
+                          aria-pressed={palette === option.id}
+                          className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm font-semibold transition-colors ${palette === option.id ? 'bg-primary/10 text-primary' : 'text-text hover:bg-surface'}`}
+                        >
+                          <span className="flex shrink-0 -space-x-1">
+                            {option.colors.map((color) => <span key={color} className="h-4 w-4 rounded-full border-2 border-card" style={{ backgroundColor: color }} />)}
+                          </span>
+                          <span>{option.name}</span>
+                          {palette === option.id && <span className="ml-auto text-xs">Selected</span>}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
             <button
               onClick={toggleTheme}
               className="group rounded-xl border border-transparent p-2.5 text-muted transition-all hover:border-border hover:bg-card hover:text-text"

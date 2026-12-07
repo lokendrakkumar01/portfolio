@@ -9,13 +9,13 @@ import AIChatWidget from '../components/common/AIChatWidget';
 import VisitorAnalyticsConsent from '../components/common/VisitorAnalyticsConsent';
 
 export default function PublicLayout() {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, palette, selectPalette } = useTheme();
   const location = useLocation();
   const reduceMotion = useReducedMotion();
 
   return (
-    <div data-theme={theme} className="min-h-screen bg-bg flex flex-col">
-      <Navbar theme={theme} toggleTheme={toggleTheme} />
+    <div data-theme={theme} data-palette={palette} className="min-h-screen bg-bg flex flex-col">
+      <Navbar theme={theme} toggleTheme={toggleTheme} palette={palette} selectPalette={selectPalette} />
       <main className="flex-1">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div

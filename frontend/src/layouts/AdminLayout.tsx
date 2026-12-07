@@ -135,7 +135,7 @@ export default function AdminLayout() {
   const profile = profileData?.data;
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, palette } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const { data: statsData } = useStats();
@@ -178,6 +178,7 @@ export default function AdminLayout() {
       role="dialog"
       aria-label="Admin navigation"
       data-theme={theme}
+      data-palette={palette}
       style={{
         position: 'fixed',
         inset: 0,
@@ -203,7 +204,7 @@ export default function AdminLayout() {
   );
 
   return (
-    <div data-theme={theme} className="min-h-screen bg-bg flex">
+    <div data-theme={theme} data-palette={palette} className="min-h-screen bg-bg flex">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex flex-col w-60 bg-surface border-r border-border h-screen sticky top-0 flex-shrink-0">
         <SidebarContent
