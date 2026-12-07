@@ -26,6 +26,7 @@
   }
 
   [data-theme="dark"] {
+    color-scheme: dark;
     --color-bg: 8 19 25;
     --color-surface: 14 30 38;
     --color-card: 21 41 49;
@@ -83,6 +84,15 @@
     --palette-green: 184 102 134;
     --palette-mint: 226 160 163;
     --palette-pale: 245 227 215;
+  }
+
+  [data-theme="dark"] :is(input, select, textarea, progress) {
+    accent-color: rgb(var(--color-primary));
+  }
+
+  [data-theme="dark"] option {
+    color: rgb(var(--color-text));
+    background-color: rgb(var(--color-surface));
   }
 
   * {
