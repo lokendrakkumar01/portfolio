@@ -309,6 +309,40 @@ export default function Navbar({ theme, toggleTheme, palette, selectPalette }: N
           {/* Right Actions */}
           <div className="flex items-center gap-2">
             {theme === 'dark' && (
+              <div className="relative lg:hidden">
+                <button
+                  type="button"
+                  onClick={() => setPaletteOpen((open) => !open)}
+                  aria-label="Choose dark mode color palette"
+                  aria-expanded={paletteOpen}
+                  className="rounded-xl border border-border bg-card p-2.5 text-muted shadow-sm transition-colors hover:text-primary"
+                >
+                  <Palette className="h-5 w-5" />
+                </button>
+                {paletteOpen && (
+                  <div className="absolute right-0 top-full z-50 mt-2 w-[min(17rem,calc(100vw-1.5rem))] rounded-2xl border border-border bg-card p-3 shadow-2xl">
+                    <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted">Choose dark palette</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {themePalettes.map((option) => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() => { selectPalette(option.id); setPaletteOpen(false); }}
+                          aria-pressed={palette === option.id}
+                          className={`flex min-h-11 items-center gap-2 rounded-xl border px-2 text-left text-xs font-semibold transition-colors ${palette === option.id ? 'border-primary bg-primary/10 text-text' : 'border-border text-muted hover:text-text'}`}
+                        >
+                          <span className="flex shrink-0 -space-x-1">
+                            {option.colors.slice(0, 3).map((color) => <span key={color} className="h-3.5 w-3.5 rounded-full border border-card" style={{ backgroundColor: color }} />)}
+                          </span>
+                          <span className="truncate">{option.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            {theme === 'dark' && (
               <div className="relative hidden lg:block">
                 <button
                   type="button"
